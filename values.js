@@ -79,7 +79,8 @@ const WORK_EXPERIENCE = [
     company: "SpaceX",
     role: "Mechanical Engineering Intern",
     dates: "Sep 2026 – Dec 2026",
-    heroImage: "",
+    heroImage: "pictures/logos/spacex.svg",
+    logo: true,
     blurb: "Tower and launch mount engineering team. Large structural design to AISC, ASCE, and OSHA standards, plus assembly and installation coordination.",
     highlights: [
       "Structural design in Siemens NX with ANSYS analysis",
@@ -92,7 +93,8 @@ const WORK_EXPERIENCE = [
     company: "W. L. Gore & Associates",
     role: "Mechanical Engineering Intern",
     dates: "May 2026 – Aug 2026",
-    heroImage: "",
+    heroImage: "pictures/logos/gore.svg",
+    logo: true,
     blurb: "Process engineering team. Focused on process documentation and improvement, including building a directory of the team's files.",
     highlights: [
       "Process documentation and improvement",

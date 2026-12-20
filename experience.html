@@ -19,9 +19,12 @@
   <a href="index.html" class="nav-logo">Oliver Loree</a>
   <button class="nav-toggle" id="navToggle" aria-label="Menu"><span></span><span></span><span></span></button>
   <div class="nav-links" id="navLinks">
-    <a href="index.html">Home</a>
-    <a href="archive.html">Archive</a>
+    <a href="index.html#work">Work</a>
+    <a href="index.html#about">About</a>
     <a href="experience.html" style="color:var(--tan)">Experience</a>
+    <a href="index.html#timeline">Timeline</a>
+    <a href="index.html#contact">Contact</a>
+    <a href="archive.html">Archive</a>
   </div>
 </nav>
 
@@ -54,7 +57,7 @@
     if (job.link) card.onclick = () => window.location.href = job.link;
 
     const imageContent = job.heroImage
-      ? `<img src="${job.heroImage}" alt="${job.company}">`
+      ? `<img src="${job.heroImage}" alt="${job.company}"${job.logo ? ' class="logo"' : ''}>`
       : `<div class="placeholder">${job.company.charAt(0)}</div>`;
 
     const bullets = job.highlights && job.highlights.length

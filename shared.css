@@ -415,3 +415,6 @@ footer.site-footer span { font-size: 0.72rem; color: var(--text-dim); }
 /* Text-only sections and image-free hero (for pages without photos) */
 .project-hero.no-image { height: clamp(200px, 30vh, 300px); }
 .text-section { margin: clamp(2.5rem, 5vw, 4rem) 0; max-width: 800px; }
+
+/* Company logos on experience cards */
+.experience-card-image img.logo { object-fit: contain; padding: 2.5rem 3rem 6rem; opacity: 0.9; box-sizing: border-box; }
