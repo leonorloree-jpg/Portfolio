@@ -76,6 +76,32 @@ const PROJECTS = [
 
 const WORK_EXPERIENCE = [
   {
+    company: "SpaceX",
+    role: "Mechanical Engineering Intern",
+    dates: "Sep 2026 – Dec 2026",
+    heroImage: "",
+    blurb: "Tower and launch mount engineering team. Large structural design to AISC, ASCE, and OSHA standards, plus assembly and installation coordination.",
+    highlights: [
+      "Structural design in Siemens NX with ANSYS analysis",
+      "Designing to AISC, ASCE, and OSHA standards",
+      "Coordinating assembly and installation"
+    ],
+    link: "w4.html"
+  },
+  {
+    company: "W. L. Gore & Associates",
+    role: "Mechanical Engineering Intern",
+    dates: "May 2026 – Aug 2026",
+    heroImage: "",
+    blurb: "Process engineering team. Focused on process documentation and improvement, including building a directory of the team's files.",
+    highlights: [
+      "Process documentation and improvement",
+      "Organized directory of engineering files",
+      "Statistical analysis and experiment design"
+    ],
+    link: "w3.html"
+  },
+  {
     company: "Plantd Materials",
     role: "Mechanical Engineering Intern",
     dates: "May 2025 – Aug 2025",
