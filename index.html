@@ -5,6 +5,8 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Oliver Loree — Mechanical Engineer</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="image" href="pictures/gear.webp" fetchpriority="high">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -67,7 +69,14 @@ body {
   width: 80px;
   height: 80px;
   animation: gearSpin 2.4s linear infinite;
+  animation-play-state: paused;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+/* Gear only appears and spins once its image is decoded */
+.loader-gear.ready {
   opacity: 0.7;
+  animation-play-state: running;
 }
 .loader-gear img {
   width: 100%;
@@ -744,7 +753,7 @@ footer span { font-size: 0.72rem; color: var(--text-dim); }
 <!-- ═══ LOADING SCREEN ═══ -->
 <div class="loader" id="loader">
   <div class="loader-gear">
-    <img src="https://pub-c94488256fcd4c54ba252c6fe9ad300d.r2.dev/pictures/Gear1.png" alt="Loading gear">
+    <img id="loaderGearImg" src="pictures/gear.webp" width="80" height="80" alt="Loading gear" fetchpriority="high">
   </div>
   <div class="loader-text">Loading</div>
 </div>
@@ -931,7 +940,7 @@ footer span { font-size: 0.72rem; color: var(--text-dim); }
       <div class="project-number">0${i + 1}</div>
       <div class="project-content">
         <div class="project-image-slot">
-          <img src="${project.heroImage}" alt="${project.name}">
+          <img src="${project.heroImage}" alt="${project.name}" loading="lazy" decoding="async">
         </div>
         <div class="project-info">
           <div class="project-tags">
@@ -967,19 +976,42 @@ function finishLoading() {
   }, 300);
 }
 
-// Wait for all assets, minimum 1.5s so the animation is visible
-let assetsReady = false;
-let timerReady = false;
+// The loader no longer waits for every photo on the page (window.load),
+// only for the gear itself plus the fonts. Photos below the fold load lazily.
+const gearWrap = document.querySelector('.loader-gear');
+const gearImg = document.getElementById('loaderGearImg');
+const MIN_SPIN_MS = 1500;   // how long the gear is visible before the page shows
+const MAX_WAIT_MS = 6000;   // never hold the page longer than this
 
-window.addEventListener('load', () => {
-  assetsReady = true;
-  if (timerReady) finishLoading();
-});
+function gearLoaded() {
+  if (gearImg.complete && gearImg.naturalWidth > 0) {
+    return (gearImg.decode ? gearImg.decode() : Promise.resolve()).catch(() => {});
+  }
+  return new Promise(resolve => {
+    gearImg.addEventListener('load', () => {
+      (gearImg.decode ? gearImg.decode() : Promise.resolve()).catch(() => {}).then(resolve);
+    }, { once: true });
+    gearImg.addEventListener('error', resolve, { once: true });
+  });
+}
 
-setTimeout(() => {
-  timerReady = true;
-  if (assetsReady) finishLoading();
-}, 1500);
+const fontsReady = document.fonts ? document.fonts.ready.catch(() => {}) : Promise.resolve();
+
+let finished = false;
+function finishOnce() {
+  if (finished) return;
+  finished = true;
+  finishLoading();
+}
+
+gearLoaded().then(() => {
+  // Start the spin only now that the gear is actually on screen
+  gearWrap.classList.add('ready');
+  const minSpin = new Promise(r => setTimeout(r, MIN_SPIN_MS));
+  return Promise.all([minSpin, fontsReady]);
+}).then(finishOnce);
+
+setTimeout(finishOnce, MAX_WAIT_MS);
 
 /* ═══════════════════════════════
    SCROLL REVEAL (general)
