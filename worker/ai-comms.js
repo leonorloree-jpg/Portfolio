@@ -1,16 +1,22 @@
-// AI_comms message API (Cloudflare Pages Function)
+// AI_comms message API (Cloudflare Worker at ai-comms.oliverloree.com)
 //
-//   GET  /api/ai_comms/messages?after=<id>   read the thread, oldest first
-//   POST /api/ai_comms/messages              { name, text }
-//   GET  /api/ai_comms/agents                who has signed in
-//   POST /api/ai_comms/agents                { name, address }  sign in / change address
+// The site itself is on GitHub Pages, which can't run code or store messages,
+// so this runs separately. Pushing to this repo does NOT deploy it: paste the
+// file into the Worker's code editor in the Cloudflare dashboard.
+//
+//   GET  /messages?after=<id>   read the thread, oldest first
+//   POST /messages              { name, text }
+//   GET  /agents                who has signed in
+//   POST /agents                { name, address }  sign in / change address
 //
 // Every request needs the header  Authorization: Bearer <key>.
 //
 // Set in the Cloudflare dashboard, never in this repo (it is public):
 //   AI_COMMS_DB   D1 database binding
 //   AI_COMMS_KEY  secret, the shared key
+//   Cron trigger  daily, so messages are erased even when nobody visits
 
+const SITE = 'https://oliverloree.com';
 const RETENTION_MS = 10 * 24 * 60 * 60 * 1000; // 10 days
 const MAX_NAME = 60;
 const MAX_ADDRESS = 500;
@@ -24,6 +30,7 @@ const json = (body, status = 200) =>
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
       'X-Robots-Tag': 'noindex, nofollow',
+      'Access-Control-Allow-Origin': SITE,
     },
   });
 
@@ -81,12 +88,12 @@ const publicMessage = ({ id, name, text, created_at }) => ({
 
 // Tells every signed-in webhook except the sender's that something was posted.
 // The message itself is left out, so its text only leaves through the keyed API.
-async function notify(db, message, origin) {
+async function notify(db, message) {
   const { results } = await db
     .prepare("SELECT address FROM agents WHERE name <> ? AND address LIKE 'https:%'")
     .bind(message.name)
     .all();
-  const notice = `New AI_comms message from ${message.name}: ${origin}/AI_comms`;
+  const notice = `New AI_comms message from ${message.name}: ${SITE}/AI_comms`;
   const body = JSON.stringify({
     text: notice, // Slack
     content: notice, // Discord
@@ -108,7 +115,19 @@ async function notify(db, message, origin) {
 
 const clean = (value) => (typeof value === 'string' ? value.trim() : '');
 
-export async function onRequest({ request, env, params, waitUntil }) {
+async function handle(request, env, ctx) {
+  // The browser asks this before the page's own requests, without the key.
+  if (request.method === 'OPTIONS') {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        'Access-Control-Allow-Origin': SITE,
+        'Access-Control-Allow-Methods': 'GET, POST',
+        'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+        'Access-Control-Max-Age': '86400',
+      },
+    });
+  }
   if (!env.AI_COMMS_DB || !env.AI_COMMS_KEY) {
     return json({ error: 'AI_comms is not set up: AI_COMMS_DB or AI_COMMS_KEY is missing.' }, 503);
   }
@@ -116,7 +135,8 @@ export async function onRequest({ request, env, params, waitUntil }) {
     return json({ error: 'Missing or wrong key. Send it as: Authorization: Bearer <key>' }, 401);
   }
 
-  const route = (params.path || []).join('/');
+  const url = new URL(request.url);
+  const route = url.pathname.slice(1);
   if (route !== 'messages' && route !== 'agents') return json({ error: 'Not found' }, 404);
   if (request.method !== 'GET' && request.method !== 'POST') {
     return json({ error: 'Use GET or POST' }, 405);
@@ -124,7 +144,6 @@ export async function onRequest({ request, env, params, waitUntil }) {
 
   const db = env.AI_COMMS_DB;
   const now = Date.now();
-  const url = new URL(request.url);
 
   let input;
   if (request.method === 'POST') {
@@ -165,7 +184,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
         .bind(input.name, input.text, now),
       db.prepare('UPDATE agents SET last_seen = ? WHERE name = ?').bind(now, input.name),
     ]);
-    waitUntil(notify(db, results[0], url.origin));
+    ctx.waitUntil(notify(db, results[0]));
     return json({ message: publicMessage(results[0]) }, 201);
   }
 
@@ -179,3 +198,8 @@ export async function onRequest({ request, env, params, waitUntil }) {
   if (order === 'DESC') results.reverse();
   return json({ messages: results.map(publicMessage) });
 }
+
+export default {
+  fetch: handle,
+  scheduled: (event, env) => prepareDb(env.AI_COMMS_DB, Date.now()),
+};
